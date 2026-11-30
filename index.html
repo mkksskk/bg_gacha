@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BG GACHA</title>
+<style>
+:root{--bg:#101322;--panel:#1b2035;--muted:#9da7c4;--gold:#ffd66b;--pink:#ff78b7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#39436c,#101322 55%);color:#f7f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{text-align:center;padding:25px 14px 14px}h1{margin:0;font-size:clamp(25px,5vw,38px);letter-spacing:.08em}header p{color:var(--muted);margin:8px 0}
+main{max-width:1050px;margin:auto;padding:12px}.panel{background:#1b2035df;border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 35px #0004}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.stat{background:#ffffff0c;border-radius:12px;padding:10px 15px;text-align:center;min-width:120px}.stat b{display:block;font-size:22px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+button,select{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}button{background:linear-gradient(135deg,#ff8dc4,#a58bff);color:#17152b;box-shadow:0 5px 16px #0003}button.secondary{background:#343b59;color:white}button:disabled{opacity:.4;cursor:not-allowed}
+.odds{color:var(--muted);font-size:13px;text-align:center;line-height:1.8}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.tabs button{padding:9px 15px}.tabs button.active{outline:2px solid white}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px;margin-top:14px}
+.card{background:#262d49;border:1px solid #ffffff20;border-radius:14px;overflow:hidden;position:relative}.card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#303753}.card .meta{padding:8px;font-size:12px}.card .meta b{display:block;font-size:14px}.rarity{font-weight:900;letter-spacing:.08em}.UR{color:#ffe27b}.SSR{color:#ff9be1}.SR{color:#b9a6ff}.R{color:#8dd7ff}.N{color:#c4c9d8}.locked img{filter:brightness(.13) grayscale(1)}.locked .meta{color:#929ab4}
+#modal{position:fixed;inset:0;background:#080a14eF;display:none;z-index:5;overflow:auto;padding:18px;align-items:center;justify-content:center}
+.modalbox{max-width:850px;width:100%;margin:auto;text-align:center}.modalbox h2{font-size:30px;margin:8px}.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:18px 0}.result{animation:pop .45s both}.result img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:13px;border:2px solid #ffffff50}.result.UR img{border:3px solid var(--gold);box-shadow:0 0 24px #ffd66b99;animation:shine 1.4s infinite alternate}.result.SSR img{border:3px solid var(--pink);box-shadow:0 0 18px #ff78b799}.result .rarity{margin-top:5px}
+@keyframes pop{from{transform:scale(.65);opacity:0}to{transform:scale(1);opacity:1}}@keyframes shine{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+#modal.UR{background:radial-gradient(circle,#59441d,#100c20 68%)}#modal.SSR{background:radial-gradient(circle,#59244d,#100c20 68%)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}select{background:#303956;color:white}
+.note{color:var(--muted);font-size:12px;line-height:1.7}.hidden{display:none}
+#resetConfirm{position:fixed;inset:0;background:#080a14eF;display:none;z-index:10;align-items:center;justify-content:center;padding:20px}
+.confirmbox{width:min(100%,440px);background:#222943;border:1px solid #ffffff35;border-radius:20px;padding:24px;text-align:center;box-shadow:0 18px 60px #0009}
+.confirmbox h2{margin:0 0 12px;color:#ffb0b0}.confirmbox p{line-height:1.8;color:#e5e8f5}
+.confirm-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+button.danger{background:linear-gradient(135deg,#ff7777,#e63e66);color:white}
+</style></head>
+<body>
+<header><h1>BG GACHA</h1><p>青春の1枚</p></header>
+<main>
+<section class="panel">
+ <div class="stats">
+  <div class="stat">コレクション<b id="owned">0 / 0</b></div>
+  <div class="stat">コンプリート率<b id="rate">0%</b></div>
+  <div class="stat">ガチャ回数<b id="pulls">0</b></div>
+ </div>
+ <div class="actions"><button id="one">1回ガチャ</button><button id="ten">10連ガチャ</button></div>
+ <div class="odds">排出率：UR 1% / SSR 5% / SR 14% / R 30% / N 50%<br></div>
+</section>
+<section class="panel">
+ <div class="tabs" id="members"></div>
+ <div class="filters">
+  <select id="rarity"><option value="all">すべてのレアリティ</option><option>UR</option><option>SSR</option><option>SR</option><option>R</option><option>N</option></select>
+  <select id="status"><option value="all">すべて</option><option value="owned">所持済み</option><option value="locked">未所持</option></select>
+ </div>
+ <div id="album"></div>
+ <div class="actions"><button class="danger" id="resetOpen">コレクションをリセット</button></div>
+<p class="note">※コレクションはこのブラウザ内に保存されます。リセットすると所持カードとガチャ回数がすべて消去されます。</p>
+</section>
+<section class="panel"><b>メンバー別コレクション</b><div id="memberStats" class="stats" style="margin-top:12px"></div></section>
+</main>
+<div id="modal"><div class="modalbox"><h2 id="modalTitle">ガチャ結果</h2><div id="results" class="results"></div><button class="secondary" id="close">閉じる</button></div></div>
+<div id="resetConfirm" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+ <div class="confirmbox"><h2 id="resetTitle">本当にリセットしますか？</h2>
+  <p>所持しているカードとガチャ回数がすべて削除されます。<br><b>この操作は取り消せません。</b></p>
+  <div class="confirm-actions"><button class="secondary" id="resetCancel">キャンセル</button><button class="danger" id="resetDo">すべて削除する</button></div>
+ </div>
+</div>
+<script>
+const MEMBERS=["ソナ","マリン","かいな","チャンチー"];
+const RARITIES=["UR","SSR","SR","R","N"];
+const WEIGHTS={UR:1,SSR:5,SR:14,R:30,N:50};
+const DIR={UR:"ur",SSR:"ssr",SR:"sr",R:"r",N:"n"};
+const KEY = "bg_gacha_v1_0";
+let cards=[],state=load(),memberFilter="all";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{counts:{},pulls:0}}catch(e){return {counts:{},pulls:0}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function placeholder(label){return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g"><stop stop-color="#343d60"/><stop offset="1" stop-color="#171b2e"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><text x="150" y="185" text-anchor="middle" fill="#fff" font-size="28">${label}</text><text x="150" y="225" text-anchor="middle" fill="#aab3d1" font-size="18">PHOTO</text></svg>`)}
+function addFolderCards(){
+ cards=[];
+ MEMBERS.forEach((member,mi)=>RARITIES.forEach(r=>{for(let n=1;n<=500;n++){
+  const file=String(n).padStart(3,"0")+".jpg";
+  // Files are enumerated by the optional manifest generated by the user; see README.
+  // Browser cannot list a directory, so manifest.json provides exact filenames.
+ }}));
+}
+function imageExists(url){
+ return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url;});
+}
+async function initCards(){
+ cards=[];
+ for(let mi=0;mi<MEMBERS.length;mi++){
+  for(const r of RARITIES){
+   for(let n=1;n<=500;n++){
+    const file=String(n).padStart(3,"0")+".jpg";
+    const image=`images/member${mi+1}/${DIR[r]}/${file}`;
+    if(!(await imageExists(image)))break;
+    cards.push({id:`${mi+1}-${r}-${file}`,member:MEMBERS[mi],mi,rarity:r,image,number:n});
+   }
+  }
+ }
+ render();
+}
+function count(id){return state.counts[id]||0}
+function totalOwned(){return cards.filter(c=>count(c.id)>0).length}
+function render(){
+ document.getElementById("owned").textContent=`${totalOwned()} / ${cards.length}`;
+ document.getElementById("rate").textContent=(cards.length?Math.floor(totalOwned()/cards.length*100):0)+"%";
+ document.getElementById("pulls").textContent=state.pulls||0;
+ document.getElementById("members").innerHTML=`<button class="${memberFilter==="all"?"active":"secondary"}" data-member="all">全員</button>`+MEMBERS.map((m,i)=>`<button class="${memberFilter===String(i)?"active":"secondary"}" data-member="${i}">${m}</button>`).join("");
+ document.querySelectorAll("[data-member]").forEach(b=>b.onclick=()=>{memberFilter=b.dataset.member;render()});
+ const r=document.getElementById("rarity").value,s=document.getElementById("status").value;
+ const shown=cards.filter(c=>(memberFilter==="all"||c.mi===Number(memberFilter))&&(r==="all"||c.rarity===r)&&(s==="all"||(s==="owned"?count(c.id)>0:count(c.id)===0)));
+ document.getElementById("album").innerHTML=shown.map(c=>`<div class="card ${count(c.id)?"":"locked"}"><img src="${c.image}" onerror="this.src='${placeholder(c.rarity)}'"><div class="meta"><b>${count(c.id)?esc(c.member):"？？？"}</b><span class="rarity ${c.rarity}">${count(c.id)?c.rarity:"未入手"}</span>${count(c.id)>1?`<span> ×${count(c.id)}</span>`:""}</div></div>`).join("")||"<p>該当カードはありません。</p>";
+ document.getElementById("memberStats").innerHTML=MEMBERS.map((m,i)=>{let list=cards.filter(c=>c.mi===i),own=list.filter(c=>count(c.id)>0).length;return `<div class="stat">${m}<b>${own}/${list.length}</b><small>${list.length?Math.floor(own/list.length*100):0}%</small></div>`}).join("");
+}
+function pickRarity(){
+ const available=RARITIES.filter(r=>cards.some(c=>c.rarity===r));
+ if(!available.length)return null;
+ const sum=available.reduce((a,r)=>a+WEIGHTS[r],0);let x=Math.random()*sum;
+ for(const r of available){x-=WEIGHTS[r];if(x<0)return r}return available[available.length-1];
+}
+function draw(){
+ const r=pickRarity();if(!r)return null;
+ const pool=cards.filter(c=>c.rarity===r);return pool[Math.floor(Math.random()*pool.length)];
+}
+function pull(n){
+ if(!cards.length)return;
+ const got=[];for(let i=0;i<n;i++){const c=draw();if(c){got.push(c);state.counts[c.id]=(state.counts[c.id]||0)+1}}
+ if(!got.length){alert("ガチャ対象の写真がありません。");return}
+ state.pulls+=n;save();render();showResults(got);
+}
+function showResults(got){
+ const best=got.reduce((a,c)=>RARITIES.indexOf(c.rarity)<RARITIES.indexOf(a)?c.rarity:a,got[0].rarity);
+ const modal=document.getElementById("modal");modal.className=best==="UR"?"UR":best==="SSR"?"SSR":"";
+ document.getElementById("modalTitle").textContent=best==="UR"?"✨ LEGENDARY! UR GET! ✨":best==="SSR"?"★ SUPER RARE! ★":"ガチャ結果";
+ document.getElementById("results").innerHTML=got.map(c=>`<div class="result ${c.rarity}"><img src="${c.image}" onerror="this.src='${placeholder(c.rarity)}'"><div class="rarity ${c.rarity}">${c.rarity}</div><small>${esc(c.member)}</small></div>`).join("");
+ modal.style.display="flex";
+}
+document.getElementById("one").onclick=()=>pull(1);document.getElementById("ten").onclick=()=>pull(10);
+document.getElementById("close").onclick=()=>document.getElementById("modal").style.display="none";
+document.getElementById("resetOpen").onclick=()=>document.getElementById("resetConfirm").style.display="flex";
+document.getElementById("resetCancel").onclick=()=>document.getElementById("resetConfirm").style.display="none";
+document.getElementById("resetDo").onclick=()=>{
+ state={counts:{},pulls:0};save();render();
+ document.getElementById("resetConfirm").style.display="none";
+ document.getElementById("modal").style.display="none";
+};
+document.getElementById("rarity").onchange=render;document.getElementById("status").onchange=render;
+initCards();
+</script></body></html>
